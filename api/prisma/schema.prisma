@@ -295,6 +295,8 @@ model Booking {
   pickupStopId            String        @map("pickup_stop_id")
   dropoffStopId           String        @map("dropoff_stop_id")
   amount                  Decimal       @db.Decimal(10, 2)
+  // Child ticket: base fare is CHILD_FARE_RATE (70%) of the adult fare; still occupies a seat.
+  isChild                 Boolean       @default(false) @map("is_child")
   // Bookings created together in one multi-seat purchase share a groupId, so they can be
   // paid for with a single Paystack charge and shown together on the confirmation page.
   groupId                 String        @map("group_id")

@@ -12,6 +12,7 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { ManageBookingLookupDto, ChangeBookingDto } from './dto/manage-booking.dto';
 import { ReassignBookingDto } from './dto/reassign-booking.dto';
 import { MoveBookingDto } from './dto/move-booking.dto';
+export const CHILD_FARE_RATE = 0.7;
 import { resolveSegmentFare } from '../routes/segment-fare.util';
 import * as crypto from 'crypto';
 
@@ -169,8 +170,10 @@ export class BookingsService {
     const baseAmount = resolveSegmentFare(trip.route, pickupStop, dropoffStop, trip.priceOverride);
     if (baseAmount <= 0) throw new BadRequestException('Invalid price calculation for this segment');
     const premiumSurcharge = Number(trip.car.premiumSeatSurcharge);
-    const amountForSeat = (seatNumber: number) =>
-      baseAmount + (trip.car.premiumSeatNumbers.includes(seatNumber) ? premiumSurcharge : 0);
+    // Children pay 70% of the base fare; the premium-seat surcharge (if any) is unchanged.
+    const amountForSeat = (seatNumber: number, isChild?: boolean) =>
+      (isChild ? Math.round(baseAmount * CHILD_FARE_RATE * 100) / 100 : baseAmount) +
+      (trip.car.premiumSeatNumbers.includes(seatNumber) ? premiumSurcharge : 0);
 
     // Cash is an admin/agent-only payment method: an agent collects cash in person at
     // the terminal and records the booking themselves. Self-service passengers (or
@@ -226,7 +229,8 @@ export class BookingsService {
             groupId,
             pickupStopId: dto.pickupStopId,
             dropoffStopId: dto.dropoffStopId,
-            amount: amountForSeat(p.seatNumber),
+            amount: amountForSeat(p.seatNumber, p.isChild),
+            isChild: !!p.isChild,
             paymentMethod: dto.paymentMethod,
             paymentStatus,
             status: 'CONFIRMED',

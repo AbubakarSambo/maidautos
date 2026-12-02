@@ -22,6 +22,7 @@ type PassengerEntry = {
   guestPhone: string
   nokName: string
   nokPhone: string
+  isChild: boolean
 }
 
 function newPassengerEntry(seatNumber: number): PassengerEntry {
@@ -35,6 +36,7 @@ function newPassengerEntry(seatNumber: number): PassengerEntry {
     guestPhone: '',
     nokName: '',
     nokPhone: '',
+    isChild: false,
   }
 }
 
@@ -110,8 +112,9 @@ export function AdminNewBookingPage() {
   const baseAmount =
     trip && pickupStop && dropoffStop ? getSegmentFare(trip, pickupStop, dropoffStop) : 0
   const premiumSurcharge = Number(trip?.car.premiumSeatSurcharge ?? 0)
+  // Child tickets cost 70% of the base fare; the premium surcharge is unchanged (mirrors the API).
   const amountForSeat = (seat: number) =>
-    baseAmount + (trip?.car.premiumSeatNumbers.includes(seat) ? premiumSurcharge : 0)
+    (passengers.find((p) => p.seatNumber === seat)?.isChild ? Math.round(baseAmount * 0.7 * 100) / 100 : baseAmount) + (trip?.car.premiumSeatNumbers.includes(seat) ? premiumSurcharge : 0)
   const amount = selectedSeats.reduce((sum, seat) => sum + amountForSeat(seat), 0)
 
   const isReadyToBook =
@@ -133,6 +136,7 @@ export function AdminNewBookingPage() {
           seatNumber: p.seatNumber,
           nokName: p.nokName || undefined,
           nokPhone: p.nokPhone || undefined,
+          isChild: p.isChild || undefined,
           ...(p.mode === 'search' && p.selectedUserId
             ? { passengerUserId: p.selectedUserId }
             : { guestName: p.guestName || undefined, guestEmail: p.guestEmail || undefined, guestPhone: p.guestPhone || undefined }),
@@ -311,7 +315,7 @@ export function AdminNewBookingPage() {
             <div className="flex justify-between"><span className="text-gray-500">Departure</span><span className="font-medium">{trip && formatDateTime(trip.departureDateTime)}</span></div>
             {passengers.map((p) => (
               <div key={p.seatNumber} className="flex justify-between">
-                <span className="text-gray-500">Seat {p.seatNumber}</span>
+                <span className="text-gray-500">Seat {p.seatNumber}{p.isChild ? ' (child)' : ''}</span>
                 <span className="font-medium">{p.selectedUserName || p.guestName || p.guestPhone}</span>
               </div>
             ))}
@@ -369,6 +373,11 @@ function PassengerCard({
         Passenger — Seat {entry.seatNumber}
         {index === 0 ? '' : ` (${index + 1})`}
       </h2>
+
+      <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+        <input type="checkbox" checked={entry.isChild} onChange={(e) => onChange({ isChild: e.target.checked })} className="w-4 h-4 accent-primary" />
+        Child ticket <span className="text-xs text-gray-400">(70% of fare)</span>
+      </label>
 
       {/* Mode toggle */}
       <div className="flex gap-2">

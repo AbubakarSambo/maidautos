@@ -1,4 +1,4 @@
-import { IsString, IsInt, IsOptional, IsEnum, IsEmail, Min, ArrayMinSize, ArrayMaxSize, ValidateNested } from 'class-validator';
+import { IsString, IsInt, IsOptional, IsEnum, IsEmail, IsBoolean, Min, ArrayMinSize, ArrayMaxSize, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PaymentMethod } from '@prisma/client';
@@ -35,6 +35,11 @@ export class PassengerInputDto {
   @IsOptional()
   @IsString()
   nokPhone?: string;
+
+  @ApiPropertyOptional({ description: 'Child ticket, priced at 70% of the base fare' })
+  @IsOptional()
+  @IsBoolean()
+  isChild?: boolean;
 
   // Admin booking this specific seat on behalf of an existing registered passenger
   @ApiPropertyOptional()

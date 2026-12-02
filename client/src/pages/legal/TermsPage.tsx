@@ -36,7 +36,9 @@ export function TermsPage() {
         <h2>4. Cancellations, Changes &amp; Refunds</h2>
         <ul>
           <li>Cancellation requests must be made through your account or by contacting support before the scheduled departure time.</li>
-          <li>Refund eligibility depends on how far in advance a cancellation is requested and the fare type purchased.</li>
+          <li>Cancellations made more than 12 hours before the scheduled departure are refunded minus a 20% cancellation fee, calculated on the ticket price.</li>
+          <li>Cancellations made within 12 hours of the scheduled departure are not eligible for a refund.</li>
+          <li>Child tickets are priced at 70% of the adult base fare, and the same cancellation terms apply to them.</li>
           <li>Trips cancelled or significantly delayed by MaidAutos (e.g. due to vehicle breakdown or safety concerns) will be eligible for a full refund or free rebooking, at the passenger's choice.</li>
           <li>No-shows are not eligible for a refund.</li>
         </ul>

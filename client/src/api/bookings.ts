@@ -28,6 +28,7 @@ export const bookingsApi = {
       guestPhone?: string
       nokName?: string
       nokPhone?: string
+      isChild?: boolean
       passengerUserId?: string
     }[]
   }) => apiClient.post('/bookings', data).then((r) => r.data.data),

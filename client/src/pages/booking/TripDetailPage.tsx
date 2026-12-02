@@ -60,7 +60,7 @@ export function TripDetailPage() {
       seats: selectedSeats,
       amount: totalPrice,
     })
-    navigate(`/booking/checkout?tripId=${trip.id}&seats=${selectedSeats.join(',')}&pickup=${pickupStop?.id}&dropoff=${dropoffStop?.id}&amount=${totalPrice}`)
+    navigate(`/booking/checkout?tripId=${trip.id}&seats=${selectedSeats.join(',')}&pickup=${pickupStop?.id}&dropoff=${dropoffStop?.id}&amount=${totalPrice}&base=${price}&prices=${selectedSeats.map(seatPrice).join(',')}`)
   }
 
   return (

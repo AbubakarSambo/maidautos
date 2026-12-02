@@ -17,10 +17,12 @@ type PassengerForm = {
   guestPhone: string
   nokName: string
   nokPhone: string
+  isChild: boolean
 }
 
 type CheckoutForm = {
   passengers: PassengerForm[]
+  acceptedRefundPolicy: boolean
 }
 
 export function CheckoutPage() {
@@ -32,14 +34,25 @@ export function CheckoutPage() {
   const seatNumbers = (searchParams.get('seats') || '').split(',').filter(Boolean).map(Number)
   const pickupStopId = searchParams.get('pickup') || ''
   const dropoffStopId = searchParams.get('dropoff') || ''
-  const amount = Number(searchParams.get('amount'))
+  const adultPrices = (searchParams.get('prices') || '').split(',').filter(Boolean).map(Number)
+  const baseFare = Number(searchParams.get('base'))
 
   const { register, control, handleSubmit, setError, setValue, formState: { errors } } = useForm<CheckoutForm>({
     defaultValues: {
-      passengers: seatNumbers.map((seatNumber) => ({ seatNumber, guestName: '', guestEmail: '', guestPhone: '', nokName: '', nokPhone: '' })),
+      acceptedRefundPolicy: false,
+      passengers: seatNumbers.map((seatNumber) => ({ seatNumber, guestName: '', guestEmail: '', guestPhone: '', nokName: '', nokPhone: '', isChild: false })),
     },
   })
   const { fields } = useFieldArray({ control, name: 'passengers' })
+  const watched = useWatch({ control, name: 'passengers' })
+
+  // Mirrors the API: child pays 70% of the base fare; premium-seat surcharge is unchanged.
+  const seatPrice = (i: number) => {
+    const adult = adultPrices[i] ?? 0
+    if (!watched?.[i]?.isChild) return adult
+    return adult - baseFare + Math.round(baseFare * 0.7 * 100) / 100
+  }
+  const amount = seatNumbers.reduce((sum, _, i) => sum + seatPrice(i), 0)
 
   // Lets seats after the first reuse seat 1's next-of-kin instead of retyping it — common
   // when a group travelling together shares one emergency contact.
@@ -71,6 +84,7 @@ export function CheckoutPage() {
           seatNumber: p.seatNumber,
           nokName: p.nokName,
           nokPhone: p.nokPhone,
+          isChild: p.isChild || undefined,
           ...(!isAuthenticated || p.guestName || p.guestEmail || p.guestPhone
             ? { guestName: p.guestName || undefined, guestEmail: p.guestEmail || undefined, guestPhone: p.guestPhone || undefined }
             : {}),
@@ -119,6 +133,10 @@ export function CheckoutPage() {
 
   const onSubmit = (data: CheckoutForm) => {
     let hasError = false
+    if (!data.acceptedRefundPolicy) {
+      setError('acceptedRefundPolicy', { message: 'Please accept the refund policy to continue' })
+      hasError = true
+    }
     data.passengers.forEach((p, i) => {
       if (!isAuthenticated) {
         if (!p.guestName || p.guestName.trim().length < 2) {
@@ -175,6 +193,14 @@ export function CheckoutPage() {
           {fields.map((field, i) => (
             <div key={field.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
               <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Passenger — Seat {field.seatNumber}</p>
+
+              <label className="flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-xl text-sm cursor-pointer">
+                <span className="flex items-center gap-2 text-gray-700">
+                  <input type="checkbox" {...register(`passengers.${i}.isChild`)} className="w-4 h-4 accent-primary" />
+                  Child ticket <span className="text-xs text-gray-400">(70% of fare)</span>
+                </span>
+                <span className="font-semibold text-primary">{formatCurrency(seatPrice(i))}</span>
+              </label>
 
               <div className="space-y-3">
                 <div>
@@ -247,6 +273,20 @@ export function CheckoutPage() {
               </div>
             </div>
           ))}
+
+          {/* Refund policy — must be accepted before paying */}
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Refund Policy</p>
+            <ul className="text-sm text-gray-600 space-y-1 list-disc pl-5">
+              <li>Cancel <strong>more than 12 hours</strong> before departure: you are refunded, minus a <strong>20% fee</strong>.</li>
+              <li>Cancel <strong>within 12 hours</strong> of departure: <strong>no refund</strong>.</li>
+            </ul>
+            <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" {...register('acceptedRefundPolicy')} className="w-4 h-4 mt-0.5 accent-primary" />
+              I have read and agree to the refund policy.
+            </label>
+            {errors.acceptedRefundPolicy && <p className="text-red-500 text-xs">{errors.acceptedRefundPolicy.message}</p>}
+          </div>
 
           {/* Payment method */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
