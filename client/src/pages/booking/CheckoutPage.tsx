@@ -134,7 +134,7 @@ export function CheckoutPage() {
   const onSubmit = (data: CheckoutForm) => {
     let hasError = false
     if (!data.acceptedRefundPolicy) {
-      setError('acceptedRefundPolicy', { message: 'Please accept the refund policy to continue' })
+      setError('acceptedRefundPolicy', { message: 'Please accept the refund and rescheduling policy to continue' })
       hasError = true
     }
     data.passengers.forEach((p, i) => {
@@ -276,14 +276,15 @@ export function CheckoutPage() {
 
           {/* Refund policy — must be accepted before paying */}
           <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-3">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Refund Policy</p>
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Refund &amp; Rescheduling Policy</p>
             <ul className="text-sm text-gray-600 space-y-1 list-disc pl-5">
               <li>Cancel <strong>more than 12 hours</strong> before departure: you are refunded, minus a <strong>20% fee</strong>.</li>
               <li>Cancel <strong>within 12 hours</strong> of departure: <strong>no refund</strong>.</li>
+              <li><strong>Rescheduling</strong> to another trip costs <strong>20%</strong> of the ticket price at any time, plus any fare difference.</li>
             </ul>
             <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
               <input type="checkbox" {...register('acceptedRefundPolicy')} className="w-4 h-4 mt-0.5 accent-primary" />
-              I have read and agree to the refund policy.
+              I have read and agree to the refund and rescheduling policy.
             </label>
             {errors.acceptedRefundPolicy && <p className="text-red-500 text-xs">{errors.acceptedRefundPolicy.message}</p>}
           </div>

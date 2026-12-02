@@ -85,6 +85,13 @@ export class TripsController {
 
   @ApiBearerAuth()
   @Roles('SUPER_ADMIN', 'ADMIN')
+  @Patch(':id/bookings-closed')
+  setBookingsClosed(@Param('id') id: string, @Body('closed') closed: boolean) {
+    return this.tripsService.setBookingsClosed(id, closed === true);
+  }
+
+  @ApiBearerAuth()
+  @Roles('SUPER_ADMIN', 'ADMIN')
   @Post(':id/status-updates')
   addStatusUpdate(
     @Param('id') id: string,

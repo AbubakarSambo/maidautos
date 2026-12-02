@@ -120,11 +120,13 @@ export function TripDetailPage() {
 
         {/* CTA */}
         <button
-          disabled={selectedSeats.length === 0}
+          disabled={selectedSeats.length === 0 || trip.bookingsClosed}
           onClick={handleContinue}
           className="w-full bg-primary hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 rounded-xl font-bold text-lg transition-colors shadow-lg"
         >
-          {selectedSeats.length > 0
+          {trip.bookingsClosed
+            ? 'Bookings closed for this trip'
+            : selectedSeats.length > 0
             ? `Continue — ${selectedSeats.length} seat${selectedSeats.length > 1 ? 's' : ''} · ${formatCurrency(totalPrice)}`
             : 'Select a seat to continue'}
         </button>

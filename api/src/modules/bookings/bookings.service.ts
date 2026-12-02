@@ -190,6 +190,9 @@ export class BookingsService {
     // Trip status isn't advanced automatically, so the status check above doesn't stop
     // someone booking a trip that left hours ago (e.g. from an old link or a stale page).
     // Admins are exempt: they sometimes record a cash walk-in after the car has left.
+    if (!isAdminBooked && trip.bookingsClosed) {
+      throw new BadRequestException('Bookings for this trip are closed');
+    }
     if (!isAdminBooked && trip.departureDateTime.getTime() <= Date.now()) {
       throw new BadRequestException('This trip has already departed — please choose a later trip');
     }
@@ -387,6 +390,8 @@ export class BookingsService {
     const blockedReason = this.changeBlockedReason(booking);
     if (blockedReason) throw new BadRequestException(blockedReason);
     const { newTrip, pickupStop, dropoffStop, newFare } = await this.validateChangeTarget(booking, dto.tripId, dto.seatNumber);
+    // Customers can't move onto a closed trip (admin moves go through reassign, which is exempt).
+    if (newTrip.bookingsClosed) throw new BadRequestException('Bookings for that trip are closed');
 
     const currentValue = Number(booking.amount);
     const changeFee = Math.round(currentValue * BOOKING_CHANGE_FEE_RATE);

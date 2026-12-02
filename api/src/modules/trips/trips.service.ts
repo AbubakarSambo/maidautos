@@ -129,6 +129,7 @@ export class TripsService {
         routeId: { in: validRouteIds },
         departureDateTime: { gte: notDeparted(d), lt: next },
         status: { in: ['SCHEDULED', 'BOARDING'] },
+        bookingsClosed: false,
       },
       include: searchInclude,
       orderBy: { departureDateTime: 'asc' },
@@ -144,6 +145,7 @@ export class TripsService {
         routeId: { in: validRouteIds },
         departureDateTime: { gte: notDeparted(next) },
         status: { in: ['SCHEDULED', 'BOARDING'] },
+        bookingsClosed: false,
       },
       orderBy: { departureDateTime: 'asc' },
     });
@@ -163,6 +165,7 @@ export class TripsService {
         routeId: { in: validRouteIds },
         departureDateTime: { gte: notDeparted(fallbackDayStart), lt: fallbackDayEnd },
         status: { in: ['SCHEDULED', 'BOARDING'] },
+        bookingsClosed: false,
       },
       include: searchInclude,
       orderBy: { departureDateTime: 'asc' },
@@ -307,6 +310,11 @@ export class TripsService {
   async updateStatus(id: string, status: TripStatus) {
     await this.findOne(id);
     return this.prisma.trip.update({ where: { id }, data: { status } });
+  }
+
+  async setBookingsClosed(id: string, closed: boolean) {
+    await this.findOne(id);
+    return this.prisma.trip.update({ where: { id }, data: { bookingsClosed: closed } });
   }
 
   async addStatusUpdate(tripId: string, dto: AddStatusUpdateDto, adminId: string) {

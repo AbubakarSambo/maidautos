@@ -38,6 +38,7 @@ export function TermsPage() {
           <li>Cancellation requests must be made through your account or by contacting support before the scheduled departure time.</li>
           <li>Cancellations made more than 12 hours before the scheduled departure are refunded minus a 20% cancellation fee, calculated on the ticket price.</li>
           <li>Cancellations made within 12 hours of the scheduled departure are not eligible for a refund.</li>
+          <li>Rescheduling a booking to another trip is charged a 20% fee on the ticket price, whether the change is requested more than 12 hours or within 12 hours of the original departure, plus any difference if the new fare is higher.</li>
           <li>Child tickets are priced at 70% of the adult base fare, and the same cancellation terms apply to them.</li>
           <li>Trips cancelled or significantly delayed by MaidAutos (e.g. due to vehicle breakdown or safety concerns) will be eligible for a full refund or free rebooking, at the passenger's choice.</li>
           <li>No-shows are not eligible for a refund.</li>

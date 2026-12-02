@@ -25,6 +25,9 @@ export const tripsApi = {
   updateStatus: (id: string, status: string) =>
     apiClient.patch(`/trips/${id}/status`, { status }).then((r) => r.data.data),
 
+  setBookingsClosed: (id: string, closed: boolean) =>
+    apiClient.patch(`/trips/${id}/bookings-closed`, { closed }).then((r) => r.data.data),
+
   addStatusUpdate: (tripId: string, data: { checkpointLabel: string; stopId?: string; note?: string }) =>
     apiClient.post(`/trips/${tripId}/status-updates`, data).then((r) => r.data.data),
 }

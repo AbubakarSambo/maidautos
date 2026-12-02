@@ -107,6 +107,7 @@ export interface Trip {
   driverId: string
   departureDateTime: string
   status: TripStatus
+  bookingsClosed: boolean
   priceOverride: number | null
   notes: string | null
   route: Route

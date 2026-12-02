@@ -101,6 +101,12 @@ export function AdminTripDetailPage() {
     }
   }, [trip, isEditing, reset])
 
+  const { mutate: toggleClosed, isPending: togglingClosed } = useMutation({
+    mutationFn: (closed: boolean) => tripsApi.setBookingsClosed(id!, closed),
+    onSuccess: (_, closed) => { toast.success(closed ? 'Bookings closed' : 'Bookings reopened'); qc.invalidateQueries({ queryKey: ['trip', id] }) },
+    onError: () => toast.error('Could not update'),
+  })
+
   const { mutate: updateStatus, isPending: updatingStatus } = useMutation({
     mutationFn: (status: TripStatus) => tripsApi.updateStatus(id!, status),
     onSuccess: () => { toast.success('Status updated'); qc.invalidateQueries({ queryKey: ['trip', id] }) },
@@ -270,6 +276,25 @@ export function AdminTripDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Open / close bookings */}
+      {EDITABLE_STATUSES.includes(trip.status) && (
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Online Bookings</p>
+            <p className="text-sm text-gray-600 mt-1">
+              {trip.bookingsClosed ? 'Closed — customers can’t book this trip. Admins still can.' : 'Open — customers can book this trip.'}
+            </p>
+          </div>
+          <button
+            disabled={togglingClosed}
+            onClick={() => toggleClosed(!trip.bookingsClosed)}
+            className={`px-4 py-2 rounded-xl text-sm font-bold shrink-0 ${trip.bookingsClosed ? 'bg-primary text-white hover:brightness-110' : 'border border-red-300 text-red-600 hover:bg-red-50'}`}
+          >
+            {trip.bookingsClosed ? 'Reopen bookings' : 'Close bookings'}
+          </button>
+        </div>
+      )}
 
       {/* Status actions */}
       {nextStatuses.length > 0 && (

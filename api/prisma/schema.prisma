@@ -250,6 +250,8 @@ model Trip {
   status            TripStatus @default(SCHEDULED)
   priceOverride     Decimal?   @map("price_override") @db.Decimal(10, 2)
   notes             String?
+  // Admin switch: when true, customers can't book or move onto this trip (admins still can).
+  bookingsClosed    Boolean    @default(false) @map("bookings_closed")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
