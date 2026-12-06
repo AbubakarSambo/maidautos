@@ -14,6 +14,7 @@ export class AdminService {
     const [
       todaysTrips,
       totalBookingsToday,
+      childBookingsToday,
       revenueToday,
       totalBookingsAllTime,
       totalRevenue,
@@ -21,6 +22,7 @@ export class AdminService {
     ] = await Promise.all([
       this.prisma.trip.count({ where: { departureDateTime: { gte: today, lt: tomorrow } } }),
       this.prisma.booking.count({ where: { createdAt: { gte: today, lt: tomorrow }, status: 'CONFIRMED' } }),
+      this.prisma.booking.count({ where: { createdAt: { gte: today, lt: tomorrow }, status: 'CONFIRMED', isChild: true } }),
       this.prisma.booking.aggregate({
         where: { createdAt: { gte: today, lt: tomorrow }, paymentStatus: 'PAID', status: { not: 'CHANGED' } },
         _sum: { amount: true, changeFee: true },
@@ -37,6 +39,7 @@ export class AdminService {
       today: {
         trips: todaysTrips,
         bookings: totalBookingsToday,
+        childBookings: childBookingsToday,
         revenue: Number(revenueToday._sum.amount || 0) + Number(revenueToday._sum.changeFee || 0),
       },
       allTime: {

@@ -134,6 +134,7 @@ export interface Booking {
   nokName: string | null
   nokPhone: string | null
   seatNumber: number
+  isChild: boolean
   groupId: string
   pickupStopId: string
   dropoffStopId: string

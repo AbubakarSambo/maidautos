@@ -1,3 +1,4 @@
+import { CHILD_AGE_LABEL, fareForPassenger } from '@/lib/passengers'
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -112,9 +113,10 @@ export function AdminNewBookingPage() {
   const baseAmount =
     trip && pickupStop && dropoffStop ? getSegmentFare(trip, pickupStop, dropoffStop) : 0
   const premiumSurcharge = Number(trip?.car.premiumSeatSurcharge ?? 0)
-  // Child tickets cost 70% of the base fare; the premium surcharge is unchanged (mirrors the API).
+  // Mirrors the API: a child pays a reduced base fare; the premium surcharge is unchanged.
   const amountForSeat = (seat: number) =>
-    (passengers.find((p) => p.seatNumber === seat)?.isChild ? Math.round(baseAmount * 0.7 * 100) / 100 : baseAmount) + (trip?.car.premiumSeatNumbers.includes(seat) ? premiumSurcharge : 0)
+    fareForPassenger(baseAmount, passengers.find((p) => p.seatNumber === seat)?.isChild) +
+    (trip?.car.premiumSeatNumbers.includes(seat) ? premiumSurcharge : 0)
   const amount = selectedSeats.reduce((sum, seat) => sum + amountForSeat(seat), 0)
 
   const isReadyToBook =
@@ -376,7 +378,7 @@ function PassengerCard({
 
       <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
         <input type="checkbox" checked={entry.isChild} onChange={(e) => onChange({ isChild: e.target.checked })} className="w-4 h-4 accent-primary" />
-        Child ticket <span className="text-xs text-gray-400">(70% of fare)</span>
+        Child ticket <span className="text-xs text-gray-400">({CHILD_AGE_LABEL}, 70% of fare)</span>
       </label>
 
       {/* Mode toggle */}

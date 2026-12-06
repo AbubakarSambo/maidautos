@@ -1,3 +1,5 @@
+import { ChildBadge } from '@/components/shared/ChildBadge'
+import { fareForPassenger } from '@/lib/passengers'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -144,6 +146,7 @@ function ManageBooking({ result, contact }: { result: ManageBookingResult; conta
         <div className="flex items-center gap-3 text-sm text-gray-500">
           <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" />{formatDateTime(booking.trip.departureDateTime)}</span>
           <span>Seat {booking.seatNumber}</span>
+          {booking.isChild && <ChildBadge />}
           <span className="ml-auto font-semibold text-gray-700">{formatCurrency(booking.amount)}</span>
         </div>
         <Link to={`/booking/confirmation/${booking.ticketCode}`} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline">
@@ -195,7 +198,7 @@ function ManageBooking({ result, contact }: { result: ManageBookingResult; conta
                   >
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-gray-900">{formatDateTime(t.departureDateTime)}</span>
-                      <span className="ml-auto font-semibold text-primary">{p && d ? formatCurrency(getSegmentFare(t, p, d)) : ''}</span>
+                      <span className="ml-auto font-semibold text-primary">{p && d ? formatCurrency(fareForPassenger(getSegmentFare(t, p, d), booking.isChild)) : ''}</span>
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">{t.car.make} {t.car.model} · {t.car.type}</div>
                   </button>

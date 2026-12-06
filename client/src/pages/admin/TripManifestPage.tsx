@@ -4,6 +4,7 @@ import { ArrowLeft, Printer } from 'lucide-react'
 import { tripsApi, bookingsApi } from '@/api'
 import { formatDateTime, formatCurrency } from '@/lib/utils'
 import type { Trip, Booking } from '@/types'
+import { countPassengers, describePassengers } from '@/lib/passengers'
 
 export function AdminTripManifestPage() {
   const { id } = useParams<{ id: string }>()
@@ -65,7 +66,7 @@ export function AdminTripManifestPage() {
             <ManifestField label="Vehicle" value={`${trip.car.make} ${trip.car.model} — ${trip.car.plateNumber}`} />
             <ManifestField label="Driver" value={`${trip.driver.firstName} ${trip.driver.lastName} · ${trip.driver.phone}`} />
             <ManifestField label="Driver's License No." value={trip.driver.licenseNumber} />
-            <ManifestField label="Total Passengers" value={String(passengers.length)} />
+            <ManifestField label="Total Passengers" value={`${passengers.length} (${describePassengers(countPassengers(passengers))})`} />
           </div>
 
           {/* Passenger table */}
@@ -90,7 +91,11 @@ export function AdminTripManifestPage() {
                   return (
                     <tr key={b.id} className="border-b border-gray-200 break-inside-avoid">
                       <td className="py-2 pr-2 font-bold text-primary">{b.seatNumber}</td>
-                      <td className="py-2 pr-2">{name}</td>
+                      <td className="py-2 pr-2">
+                        {name}
+                        {/* Plain text, not a coloured badge, so it survives black-and-white printing. */}
+                        {b.isChild && <span className="font-bold"> (CHILD)</span>}
+                      </td>
                       <td className="py-2 pr-2">{phone}</td>
                       <td className="py-2 pr-2">{nok}</td>
                       <td className="py-2 pr-2">{b.pickupStop.stop.name}</td>
@@ -112,7 +117,7 @@ export function AdminTripManifestPage() {
 
           {/* Totals */}
           <div className="flex justify-between items-center mt-4 pt-3 border-t-2 border-gray-900 text-sm font-bold">
-            <span>Total Passengers: {passengers.length}</span>
+            <span>Total Passengers: {passengers.length} ({describePassengers(countPassengers(passengers))})</span>
             <span>Total Revenue: {formatCurrency(totalRevenue)}</span>
           </div>
 

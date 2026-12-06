@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail, IsNumber, Min, IsNotEmpty } from 'class-validator';
+import { IsString, IsOptional, IsEmail, IsNumber, Min, IsNotEmpty, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // An admin handing an existing booking's seat to a different passenger who has paid
@@ -29,6 +29,11 @@ export class ReassignBookingDto {
   @IsOptional()
   @IsString()
   nokPhone?: string;
+
+  @ApiPropertyOptional({ description: 'Whether the new passenger is a child (2-12); defaults to the original ticket' })
+  @IsOptional()
+  @IsBoolean()
+  isChild?: boolean;
 
   @ApiPropertyOptional({ description: 'Cash collected from the new passenger; defaults to the original ticket amount' })
   @IsOptional()

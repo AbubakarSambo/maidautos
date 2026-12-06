@@ -12,9 +12,16 @@ import { CreateBookingDto } from './dto/create-booking.dto';
 import { ManageBookingLookupDto, ChangeBookingDto } from './dto/manage-booking.dto';
 import { ReassignBookingDto } from './dto/reassign-booking.dto';
 import { MoveBookingDto } from './dto/move-booking.dto';
-export const CHILD_FARE_RATE = 0.7;
 import { resolveSegmentFare } from '../routes/segment-fare.util';
 import * as crypto from 'crypto';
+
+// Child tickets (ages 2-12) pay this share of the adult base fare.
+export const CHILD_FARE_RATE = 0.7;
+
+// Premium-seat surcharges are added on top of this, undiscounted.
+function fareForPassenger(baseFare: number, isChild?: boolean): number {
+  return isChild ? Math.round(baseFare * CHILD_FARE_RATE * 100) / 100 : baseFare;
+}
 
 // A booking awaiting online payment holds its seat for this long before the
 // hold expires and the seat becomes bookable again (abandoned checkouts).
@@ -172,7 +179,7 @@ export class BookingsService {
     const premiumSurcharge = Number(trip.car.premiumSeatSurcharge);
     // Children pay 70% of the base fare; the premium-seat surcharge (if any) is unchanged.
     const amountForSeat = (seatNumber: number, isChild?: boolean) =>
-      (isChild ? Math.round(baseAmount * CHILD_FARE_RATE * 100) / 100 : baseAmount) +
+      fareForPassenger(baseAmount, isChild) +
       (trip.car.premiumSeatNumbers.includes(seatNumber) ? premiumSurcharge : 0);
 
     // Cash is an admin/agent-only payment method: an agent collects cash in person at
@@ -186,6 +193,11 @@ export class BookingsService {
     }
     if (isAdminBooked && dto.paymentMethod !== 'CASH') {
       throw new BadRequestException('Admin-recorded bookings must use Cash payment');
+    }
+    // Children can't travel alone on an online booking. Admins are exempt so an agent can
+    // handle cases like adding a child to a parent's earlier booking.
+    if (!isAdminBooked && dto.passengers.every((p) => p.isChild)) {
+      throw new BadRequestException('At least one adult must be on a booking with children');
     }
     // Trip status isn't advanced automatically, so the status check above doesn't stop
     // someone booking a trip that left hours ago (e.g. from an old link or a stale page).
@@ -420,7 +432,7 @@ export class BookingsService {
   // By default the booking keeps its pickup/dropoff stops. Admin moves may pass new stops
   // (a route change); then the same trip is allowed too, e.g. to change only the dropoff.
   private async validateChangeTarget(
-    booking: { id: string; tripId: string; pickupStop: { stopId: string }; dropoffStop: { stopId: string } },
+    booking: { id: string; tripId: string; isChild: boolean; pickupStop: { stopId: string }; dropoffStop: { stopId: string } },
     tripId: string,
     seatNumber: number,
     newStops?: { pickupStopId: string; dropoffStopId: string },
@@ -468,7 +480,7 @@ export class BookingsService {
     const baseFare = resolveSegmentFare(newTrip.route, pickupStop, dropoffStop, newTrip.priceOverride);
     if (baseFare <= 0) throw new BadRequestException('Invalid price calculation for this segment');
     const newFare =
-      baseFare +
+      fareForPassenger(baseFare, booking.isChild) +
       (newTrip.car.premiumSeatNumbers.includes(dto.seatNumber) ? Number(newTrip.car.premiumSeatSurcharge) : 0);
 
     return { newTrip, pickupStop, dropoffStop, newFare };
@@ -501,6 +513,7 @@ export class BookingsService {
         nokName: booking.nokName,
         nokPhone: booking.nokPhone,
         seatNumber: dto.seatNumber,
+        isChild: booking.isChild,
         groupId: crypto.randomUUID(),
         pickupStopId: pickupStop.id,
         dropoffStopId: dropoffStop.id,
@@ -640,6 +653,7 @@ export class BookingsService {
         data: {
           tripId: original.tripId,
           seatNumber: original.seatNumber,
+          isChild: dto.isChild ?? original.isChild,
           pickupStopId: original.pickupStopId,
           dropoffStopId: original.dropoffStopId,
           groupId: crypto.randomUUID(),
@@ -728,6 +742,7 @@ export class BookingsService {
           nokName: original.nokName,
           nokPhone: original.nokPhone,
           seatNumber: dto.seatNumber,
+          isChild: original.isChild,
           groupId: crypto.randomUUID(),
           pickupStopId: pickupStop.id,
           dropoffStopId: dropoffStop.id,
@@ -899,6 +914,7 @@ export class BookingsService {
       ticketCode: string;
       seatNumber: number;
       amount: any;
+      isChild: boolean;
       guestName: string | null;
       guestEmail: string | null;
       guestPhone: string | null;
@@ -923,6 +939,7 @@ export class BookingsService {
       await this.emailService.sendPaidWithoutSeatAlert(to, {
         ticketCode: b.ticketCode,
         passengerName: b.user ? `${b.user.firstName} ${b.user.lastName}` : b.guestName || 'Guest',
+        isChild: b.isChild,
         phone: b.user?.phone || b.guestPhone,
         email: b.user?.email || b.guestEmail,
         route: `${b.pickupStop.stop.name} → ${b.dropoffStop.stop.name}`,
@@ -947,6 +964,7 @@ export class BookingsService {
     ticketCode: string;
     seatNumber: number;
     amount: any;
+    isChild: boolean;
     guestName?: string | null;
     guestEmail?: string | null;
     user?: { firstName: string; email: string } | null;
@@ -965,6 +983,7 @@ export class BookingsService {
       // on Railway) would otherwise silently shift the printed departure time.
       departure: booking.trip.departureDateTime.toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Lagos' }),
       seatNumber: booking.seatNumber,
+      isChild: booking.isChild,
       vehicleNo: booking.trip.car.plateNumber,
       amount: Number(booking.amount).toLocaleString('en-NG'),
     });

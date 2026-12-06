@@ -13,7 +13,7 @@ export function AdminDashboardPage() {
 
   const stats = [
     { label: "Today's Trips", value: data?.today.trips ?? '—', icon: Bus, color: 'text-primary bg-primary/10' },
-    { label: "Today's Bookings", value: data?.today.bookings ?? '—', icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
+    { label: "Today's Bookings", value: data?.today.bookings ?? '—', note: data?.today.childBookings ? `incl. ${data.today.childBookings} child` : undefined, icon: BookOpen, color: 'text-blue-600 bg-blue-50' },
     { label: "Today's Revenue", value: data ? formatCurrency(data.today.revenue) : '—', icon: TrendingUp, color: 'text-purple-600 bg-purple-50' },
     { label: 'Pending Payments', value: data?.allTime.pendingPayments ?? '—', icon: Clock, color: 'text-amber-600 bg-amber-50' },
   ]
@@ -33,6 +33,7 @@ export function AdminDashboardPage() {
             </div>
             <p className="text-2xl font-bold text-gray-900">{isLoading ? '...' : s.value}</p>
             <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mt-1">{s.label}</p>
+            {s.note && <p className="text-xs text-sky-700 font-semibold mt-1">{s.note}</p>}
           </div>
         ))}
       </div>

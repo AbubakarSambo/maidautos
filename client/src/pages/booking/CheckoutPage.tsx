@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import { BookingSteps } from '@/components/shared'
 import { formatCurrency } from '@/lib/utils'
 import { posthog } from '@/lib/posthog'
+import { CHILD_AGE_LABEL, countPassengers, describePassengers, fareForPassenger } from '@/lib/passengers'
 import { toast } from 'sonner'
 
 type PassengerForm = {
@@ -36,21 +37,24 @@ export function CheckoutPage() {
   const dropoffStopId = searchParams.get('dropoff') || ''
   const adultPrices = (searchParams.get('prices') || '').split(',').filter(Boolean).map(Number)
   const baseFare = Number(searchParams.get('base'))
+  const childCount = Number(searchParams.get('children')) || 0
 
   const { register, control, handleSubmit, setError, setValue, formState: { errors } } = useForm<CheckoutForm>({
     defaultValues: {
       acceptedRefundPolicy: false,
-      passengers: seatNumbers.map((seatNumber) => ({ seatNumber, guestName: '', guestEmail: '', guestPhone: '', nokName: '', nokPhone: '', isChild: false })),
+      passengers: seatNumbers.map((seatNumber, i) => ({
+        seatNumber, guestName: '', guestEmail: '', guestPhone: '', nokName: '', nokPhone: '',
+        isChild: i >= seatNumbers.length - childCount,
+      })),
     },
   })
   const { fields } = useFieldArray({ control, name: 'passengers' })
   const watched = useWatch({ control, name: 'passengers' })
 
-  // Mirrors the API: child pays 70% of the base fare; premium-seat surcharge is unchanged.
+  // Mirrors the API: a child pays a reduced base fare; the premium-seat surcharge is unchanged.
   const seatPrice = (i: number) => {
     const adult = adultPrices[i] ?? 0
-    if (!watched?.[i]?.isChild) return adult
-    return adult - baseFare + Math.round(baseFare * 0.7 * 100) / 100
+    return adult - baseFare + fareForPassenger(baseFare, watched?.[i]?.isChild)
   }
   const amount = seatNumbers.reduce((sum, _, i) => sum + seatPrice(i), 0)
 
@@ -137,6 +141,10 @@ export function CheckoutPage() {
       setError('acceptedRefundPolicy', { message: 'Please accept the refund and rescheduling policy to continue' })
       hasError = true
     }
+    if (data.passengers.every((p) => p.isChild)) {
+      toast.error('At least one adult must be on a booking with children')
+      hasError = true
+    }
     data.passengers.forEach((p, i) => {
       if (!isAuthenticated) {
         if (!p.guestName || p.guestName.trim().length < 2) {
@@ -186,21 +194,24 @@ export function CheckoutPage() {
             </span>
             <span className="font-bold text-lg text-primary">{formatCurrency(amount)}</span>
           </div>
+          <p className="text-xs text-gray-400 mt-1">{describePassengers(countPassengers(watched ?? []))}</p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* One passenger card per seat */}
           {fields.map((field, i) => (
             <div key={field.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
-              <p className="text-[10px] font-bold text-primary uppercase tracking-widest">Passenger — Seat {field.seatNumber}</p>
+              <p className="text-[10px] font-bold text-primary uppercase tracking-widest">
+                {watched?.[i]?.isChild ? 'Child' : 'Adult'} — Seat {field.seatNumber}
+              </p>
 
-              <label className="flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-xl text-sm cursor-pointer">
-                <span className="flex items-center gap-2 text-gray-700">
+              <div className="flex items-center justify-between gap-3 p-3 border border-gray-200 rounded-xl text-sm">
+                <label className="flex items-center gap-2 text-gray-700 cursor-pointer">
                   <input type="checkbox" {...register(`passengers.${i}.isChild`)} className="w-4 h-4 accent-primary" />
-                  Child ticket <span className="text-xs text-gray-400">(70% of fare)</span>
-                </span>
+                  Child <span className="text-xs text-gray-400">({CHILD_AGE_LABEL})</span>
+                </label>
                 <span className="font-semibold text-primary">{formatCurrency(seatPrice(i))}</span>
-              </label>
+              </div>
 
               <div className="space-y-3">
                 <div>

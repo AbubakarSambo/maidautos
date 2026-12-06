@@ -1,3 +1,4 @@
+import { ChildBadge } from '@/components/shared/ChildBadge'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -158,6 +159,7 @@ export function AdminBookingsPage() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-bold text-gray-900">{passengerName}</span>
+                      {b.isChild && <ChildBadge />}
                       <span className="text-xs text-gray-400 font-mono">{b.ticketCode}</span>
                       {statusBadge && (
                         <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${statusBadge.className}`}>{statusBadge.label}</span>

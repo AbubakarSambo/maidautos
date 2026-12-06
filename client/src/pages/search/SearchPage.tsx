@@ -8,7 +8,8 @@ import {
 } from 'lucide-react'
 import { stopsApi, tripsApi } from '@/api'
 import { formatDateTime, formatDuration, formatCurrency, getSegmentFare, getSegmentDuration } from '@/lib/utils'
-import { Select, ContactForm } from '@/components/shared'
+import { Select, ContactForm, PassengerPicker } from '@/components/shared'
+import { describePassengers, fareForPassenger, parsePassengerCounts, type PassengerCounts } from '@/lib/passengers'
 import { useAuthStore } from '@/stores/auth'
 import { posthog } from '@/lib/posthog'
 import type { Stop, TripSearchResult } from '@/types'
@@ -81,7 +82,7 @@ export function SearchPage() {
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [date, setDate] = useState(new Date().toISOString().split('T')[0])
-  const [passengers, setPassengers] = useState(1)
+  const [passengers, setPassengers] = useState<PassengerCounts>(() => parsePassengerCounts(searchParams))
   const [searched, setSearched] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const appliedIncomingParams = useRef(false)
@@ -154,7 +155,9 @@ export function SearchPage() {
       from_stop_name: allStops.find((s) => s.id === from)?.name,
       to_stop_name: allStops.find((s) => s.id === to)?.name,
       date,
-      passengers,
+      passengers: passengers.adults + passengers.children,
+      adults: passengers.adults,
+      children: passengers.children,
     })
     // Wait a frame so the (conditionally rendered) results section has mounted before scrolling to it.
     requestAnimationFrame(() => {
@@ -340,15 +343,9 @@ export function SearchPage() {
                 <label className="text-[10px] font-bold text-primary uppercase tracking-wider mb-1">Passengers</label>
                 <div className="flex items-center gap-2 w-full">
                   <Users className="w-4 h-4 text-gray-muted shrink-0" />
-                  <Select
-                    value={String(passengers)}
-                    onChange={(v) => setPassengers(Number(v))}
-                    options={[
-                      { value: '1', label: '1 Passenger' },
-                      { value: '2', label: '2 Passengers' },
-                      { value: '3', label: '3 Passengers' },
-                      { value: '4', label: 'Group (4+)' },
-                    ]}
+                  <PassengerPicker
+                    value={passengers}
+                    onChange={setPassengers}
                     className="w-full bg-transparent p-0 text-on-surface font-semibold text-sm"
                   />
                 </div>
@@ -399,6 +396,9 @@ export function SearchPage() {
                   const toStop = trip.route.routeStops.find((rs) => rs.stopId === to)
                   const price = toStop && fromStop ? getSegmentFare(trip, fromStop, toStop) : 0
 
+                  // Party total before any premium-seat surcharge, which depends on the seats picked.
+                  const partyTotal = passengers.adults * price + passengers.children * fareForPassenger(price, true)
+
                   return (
                     <div
                       key={trip.id}
@@ -412,7 +412,7 @@ export function SearchPage() {
                           price,
                           is_fallback_date: isFallback,
                         })
-                        navigate(`/trips/${trip.id}?from=${from}&to=${to}`)
+                        navigate(`/trips/${trip.id}?from=${from}&to=${to}&adults=${passengers.adults}&children=${passengers.children}`)
                       }}
                       className="bg-surface rounded-xl border border-outline-variant p-5 cursor-pointer hover:border-primary hover:shadow-md transition-all group"
                     >
@@ -422,7 +422,12 @@ export function SearchPage() {
                           <ArrowRight className="w-4 h-4 text-gray-muted group-hover:text-primary transition-colors" />
                           <span>{toStop?.stop.name ?? trip.route.destinationStop.name}</span>
                         </div>
-                        <span className="text-primary font-bold text-xl">{formatCurrency(price)}</span>
+                        <div className="text-right">
+                          <span className="text-primary font-bold text-xl">{formatCurrency(partyTotal)}</span>
+                          {(passengers.adults > 1 || passengers.children > 0) && (
+                            <p className="text-xs font-medium text-on-surface-variant">{describePassengers(passengers)}</p>
+                          )}
+                        </div>
                       </div>
                       <div className="flex items-center gap-5 text-sm text-on-surface-variant">
                         <span className="flex items-center gap-1.5">

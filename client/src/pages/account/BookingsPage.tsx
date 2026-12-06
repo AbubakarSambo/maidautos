@@ -1,3 +1,4 @@
+import { ChildBadge } from '@/components/shared/ChildBadge'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, Link } from 'react-router-dom'
 import { Bus, ArrowRight, Calendar, UserCircle, Printer, Repeat } from 'lucide-react'
@@ -123,6 +124,7 @@ function BookingCard({
           <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${booking.paymentStatus === 'PAID' ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>
             {booking.paymentStatus}
           </span>
+          {booking.isChild && <ChildBadge />}
         </div>
       </div>
       <div className="mt-3 flex gap-2">

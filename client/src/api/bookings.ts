@@ -49,7 +49,7 @@ export const bookingsApi = {
   // Admin: cancel this booking and issue a new cash-paid ticket for the same seat to someone else.
   reassign: (
     id: string,
-    data: { guestName: string; guestEmail?: string; guestPhone?: string; nokName?: string; nokPhone?: string; amount?: number },
+    data: { guestName: string; guestEmail?: string; guestPhone?: string; nokName?: string; nokPhone?: string; isChild?: boolean; amount?: number },
   ) => apiClient.patch(`/bookings/${id}/reassign`, data).then((r) => r.data.data),
 
   // Admin: move a paid booking to another trip, optionally with new stops — no cutoff, no fee.

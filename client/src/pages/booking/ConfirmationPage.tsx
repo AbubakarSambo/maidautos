@@ -1,3 +1,4 @@
+import { CHILD_AGE_LABEL, countPassengers, describePassengers } from '@/lib/passengers'
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -149,14 +150,18 @@ export function ConfirmationPage() {
               <TicketField label="Destination" value={`${from} to ${to}`} />
               <TicketField label={bookings.length > 1 ? 'Total Amount' : 'Amount'} value={formatCurrency(totalAmount)} valueClassName="text-primary" />
               {bookings.length === 1 ? (
-                <TicketField label="Seat" value={`${booking.seatNumber}`} valueClassName="text-primary" />
+                <>
+                  <TicketField label="Seat" value={`${booking.seatNumber}`} valueClassName="text-primary" />
+                  <TicketField label="Passenger Type" value={booking.isChild ? `Child (${CHILD_AGE_LABEL})` : 'Adult'} />
+                </>
               ) : (
                 <div className="py-2 border-b border-gray-200">
+                  <p className="text-xs font-semibold text-gray-900 text-right">{describePassengers(countPassengers(bookings))}</p>
                   <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Seats</span>
                   <div className="mt-1.5 flex flex-wrap gap-1.5 justify-end">
                     {bookings.map((b) => (
                       <span key={b.id} className="text-xs font-mono bg-gray-50 border border-gray-200 rounded px-1.5 py-0.5 text-gray-600">
-                        {b.seatNumber} · {b.ticketCode}
+                        {b.seatNumber} · {b.ticketCode}{b.isChild && ' · CHILD'}
                       </span>
                     ))}
                   </div>
@@ -279,7 +284,7 @@ function ThermalReceipt({
       <ReceiptLine label="To" value={to} />
       <div className="border-t border-dashed border-black my-2" />
       {bookings.map((b) => (
-        <ReceiptLine key={b.id} label={`Seat ${b.seatNumber}`} value={b.ticketCode} />
+        <ReceiptLine key={b.id} label={`Seat ${b.seatNumber}${b.isChild ? ' (CHILD)' : ''}`} value={b.ticketCode} />
       ))}
       <ReceiptLine label={bookings.length > 1 ? 'Total Amount' : 'Amount'} value={formatCurrency(totalAmount)} />
       <ReceiptLine label="Payment" value={first.paymentStatus === 'PAID' ? 'PAID' : 'PENDING — pay before boarding'} />

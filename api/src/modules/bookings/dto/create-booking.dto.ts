@@ -36,7 +36,7 @@ export class PassengerInputDto {
   @IsString()
   nokPhone?: string;
 
-  @ApiPropertyOptional({ description: 'Child ticket, priced at 70% of the base fare' })
+  @ApiPropertyOptional({ description: 'Child ticket (ages 2-12), priced at 70% of the base fare' })
   @IsOptional()
   @IsBoolean()
   isChild?: boolean;

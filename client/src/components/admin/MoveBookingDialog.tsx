@@ -1,3 +1,5 @@
+import { ChildBadge } from '@/components/shared/ChildBadge'
+import { fareForPassenger } from '@/lib/passengers'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
@@ -58,7 +60,7 @@ export function MoveBookingDialog({ booking, onClose }: { booking: Booking; onCl
   const newPickup = trip?.route.routeStops.find((rs) => rs.stopId === pickupStopId)
   const newDropoff = trip?.route.routeStops.find((rs) => rs.stopId === dropoffStopId)
   const newFare = trip && newPickup && newDropoff
-    ? getSegmentFare(trip, newPickup, newDropoff) +
+    ? fareForPassenger(getSegmentFare(trip, newPickup, newDropoff), booking.isChild) +
       (seat != null && trip.car.premiumSeatNumbers.includes(seat) ? Number(trip.car.premiumSeatSurcharge) : 0)
     : null
   const fareDiff = newFare != null ? newFare - Number(booking.amount) : 0
@@ -102,6 +104,7 @@ export function MoveBookingDialog({ booking, onClose }: { booking: Booking; onCl
             <p className="text-xs text-gray-500 mt-0.5">
               {passengerName} · {booking.pickupStop.stop.name} → {booking.dropoffStop.stop.name} · was{' '}
               {formatDateTime(booking.trip.departureDateTime)}, seat {booking.seatNumber}
+              {booking.isChild && <ChildBadge className="ml-1.5" />}
             </p>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-1.5 hover:bg-gray-100 rounded-xl">
@@ -179,7 +182,7 @@ export function MoveBookingDialog({ booking, onClose }: { booking: Booking; onCl
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-gray-900">{formatDateTime(t.departureDateTime)}</span>
                       {t.id === booking.tripId && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 font-semibold">CURRENT TRIP</span>}
-                      <span className="ml-auto text-xs text-gray-500">{p && d ? formatCurrency(getSegmentFare(t, p, d)) : ''}</span>
+                      <span className="ml-auto text-xs text-gray-500">{p && d ? formatCurrency(fareForPassenger(getSegmentFare(t, p, d), booking.isChild)) : ''}</span>
                     </div>
                     <div className="text-xs text-gray-500 mt-0.5">{t.car.make} {t.car.model} · {t.car.type}</div>
                   </button>

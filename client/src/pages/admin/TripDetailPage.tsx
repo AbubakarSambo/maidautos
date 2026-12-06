@@ -1,3 +1,5 @@
+import { ChildBadge } from '@/components/shared/ChildBadge'
+import { countPassengers, describePassengers } from '@/lib/passengers'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -368,7 +370,7 @@ export function AdminTripDetailPage() {
             <Plus className="w-3 h-3" /> Add booking
           </button>
         </div>
-        <p className="text-gray-500 text-sm mb-3">{trip.bookings?.length ?? 0} bookings · {trip.car.capacity - (trip.bookings?.length ?? 0)} seats left</p>
+        <p className="text-gray-500 text-sm mb-3">{trip.bookings?.length ?? 0} bookings · {trip.car.capacity - (trip.bookings?.length ?? 0)} seats left{seated.length > 0 && ` · ${describePassengers(countPassengers(seated))}`}</p>
 
         {seated.length === 0 ? (
           <p className="text-sm text-gray-400 pt-3 border-t border-gray-100">No passengers yet.</p>
@@ -389,6 +391,7 @@ export function AdminTripDetailPage() {
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-gray-900 truncate">{name}</p>
+                      {b.isChild && <ChildBadge />}
                       <span className="text-xs text-gray-400 font-mono">{b.ticketCode}</span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${unpaid ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}

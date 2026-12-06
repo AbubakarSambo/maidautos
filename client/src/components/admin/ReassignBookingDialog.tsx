@@ -1,3 +1,4 @@
+import { CHILD_AGE_LABEL } from '@/lib/passengers'
 import { useForm } from 'react-hook-form'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
@@ -13,6 +14,7 @@ type Form = {
   nokName: string
   nokPhone: string
   amount: string
+  isChild: boolean
 }
 
 const inputClass =
@@ -26,7 +28,7 @@ export function ReassignBookingDialog({ booking, onClose }: { booking: Booking; 
   const originalName = booking.user ? `${booking.user.firstName} ${booking.user.lastName}` : booking.guestName || 'Guest'
 
   const { register, handleSubmit, formState: { errors } } = useForm<Form>({
-    defaultValues: { amount: String(booking.amount) },
+    defaultValues: { amount: String(booking.amount), isChild: booking.isChild },
   })
 
   const { mutate, isPending } = useMutation({
@@ -37,6 +39,7 @@ export function ReassignBookingDialog({ booking, onClose }: { booking: Booking; 
         guestEmail: data.guestEmail.trim() || undefined,
         nokName: data.nokName.trim() || undefined,
         nokPhone: data.nokPhone.trim() || undefined,
+        isChild: data.isChild,
         amount: data.amount === '' ? undefined : Number(data.amount),
       }),
     onSuccess: (newBooking: Booking) => {
@@ -90,6 +93,10 @@ export function ReassignBookingDialog({ booking, onClose }: { booking: Booking; 
             <input {...register('guestName', { required: true, validate: (v) => !!v.trim() })} className={inputClass} autoFocus />
             {errors.guestName && <p className="text-xs text-red-600 mt-1">Name is required</p>}
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+            <input type="checkbox" {...register('isChild')} className="w-4 h-4 accent-primary" />
+            Child ticket <span className="text-xs text-gray-400">({CHILD_AGE_LABEL}) — check the cash amount below</span>
+          </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className={labelClass}>Phone</label>

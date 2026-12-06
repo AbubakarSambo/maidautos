@@ -86,6 +86,7 @@ export class EmailService {
       to: string;
       departure: string;
       seatNumber: number;
+      isChild: boolean;
       amount: string;
       vehicleNo: string;
     },
@@ -129,6 +130,7 @@ export class EmailService {
                   ${field('Vehicle No', ticketDetails.vehicleNo)}
                   ${field('Destination', `${ticketDetails.from} to ${ticketDetails.to}`)}
                   ${field('Seat', String(ticketDetails.seatNumber))}
+                  ${field('Passenger Type', ticketDetails.isChild ? 'Child (2–12 years)' : 'Adult')}
                   ${field('Amount', `₦${ticketDetails.amount}`)}
                 </table>
               </td>
@@ -186,6 +188,7 @@ export class EmailService {
     details: {
       ticketCode: string;
       passengerName: string;
+      isChild: boolean;
       phone: string | null;
       email: string | null;
       route: string;
@@ -210,6 +213,7 @@ export class EmailService {
           <p>Please call them to move them to another trip or refund them through Paystack, then mark it resolved in the admin Bookings page.</p>
           <table style="border-collapse:collapse;margin:16px 0;font-size:14px">
             ${row('Passenger', details.passengerName)}
+            ${row('Passenger type', details.isChild ? 'Child (2–12 years)' : 'Adult')}
             ${row('Phone', details.phone)}
             ${row('Email', details.email)}
             ${row('Ticket', details.ticketCode)}
