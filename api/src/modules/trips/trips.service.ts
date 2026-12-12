@@ -301,10 +301,64 @@ export class TripsService {
   }
 
   async update(id: string, dto: Partial<CreateTripDto>) {
-    await this.findOne(id);
+    const trip = await this.findOne(id);
     const data: any = { ...dto };
     if (dto.departureDateTime) data.departureDateTime = parseWatDateTime(dto.departureDateTime);
-    return this.prisma.trip.update({ where: { id }, data });
+    if (!dto.routeId || dto.routeId === trip.routeId) {
+      return this.prisma.trip.update({ where: { id }, data });
+    }
+
+    if (trip.status !== 'SCHEDULED' && trip.status !== 'BOARDING') {
+      throw new BadRequestException('The route can only be changed before the trip departs');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      await this.moveBookingsToRoute(tx, id, dto.routeId);
+      return tx.trip.update({ where: { id }, data });
+    });
+  }
+
+  // Bookings point at the route's own stop rows, so changing a trip's route means
+  // re-pointing each one at the same stop on the new route. Seats, ticket codes and
+  // amounts are left alone. Refuses if anyone holding a seat can't be carried over.
+  private async moveBookingsToRoute(tx: Prisma.TransactionClient, tripId: string, routeId: string) {
+    const route = await tx.route.findUnique({ where: { id: routeId }, include: { routeStops: true } });
+    if (!route || !route.isActive) throw new BadRequestException('Choose an active route');
+
+    const holdCutoff = new Date(Date.now() - PENDING_PAYMENT_HOLD_MINUTES * 60 * 1000);
+    const bookings = await tx.booking.findMany({
+      where: { tripId },
+      include: { pickupStop: true, dropoffStop: true },
+    });
+    const newStops = new Map(route.routeStops.map((rs) => [rs.stopId, rs]));
+    const seated: { seatNumber: number; from: number; to: number }[] = [];
+
+    for (const booking of bookings) {
+      const pickup = newStops.get(booking.pickupStop.stopId);
+      const dropoff = newStops.get(booking.dropoffStop.stopId);
+      const fits = !!pickup && !!dropoff && pickup.order < dropoff.order;
+      const expiredHold = booking.paymentStatus === 'PENDING' && booking.createdAt < holdCutoff;
+      const holdsSeat = (booking.status === 'CONFIRMED' || booking.status === 'COMPLETED') && !expiredHold;
+
+      if (holdsSeat) {
+        if (!fits) {
+          throw new BadRequestException(
+            `Ticket ${booking.ticketCode} (seat ${booking.seatNumber}) has a pickup or dropoff that the new route doesn't cover`,
+          );
+        }
+        if (seated.some((s) => s.seatNumber === booking.seatNumber && s.from < dropoff.order && s.to > pickup.order)) {
+          throw new BadRequestException(`Seat ${booking.seatNumber} would be double-booked on the new route`);
+        }
+        seated.push({ seatNumber: booking.seatNumber, from: pickup.order, to: dropoff.order });
+      }
+
+      // Cancelled or changed tickets move too where they can — a late payment can revive one.
+      if (fits) {
+        await tx.booking.update({
+          where: { id: booking.id },
+          data: { pickupStopId: pickup.id, dropoffStopId: dropoff.id },
+        });
+      }
+    }
   }
 
   async updateStatus(id: string, status: TripStatus) {

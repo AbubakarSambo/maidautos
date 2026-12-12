@@ -5,11 +5,11 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm, Controller } from 'react-hook-form'
 import { ArrowLeft, Plus, Pencil, Snowflake, Wifi, UtensilsCrossed, MessageCircle, FileText } from 'lucide-react'
-import { tripsApi, carsApi, driversApi, bookingsApi } from '@/api'
+import { tripsApi, carsApi, driversApi, bookingsApi, routesApi } from '@/api'
 import { formatDateTime, formatCurrency } from '@/lib/utils'
 import { toast } from 'sonner'
 import { Select } from '@/components/shared'
-import type { Trip, TripStatus, Car, Driver, Booking } from '@/types'
+import type { Trip, TripStatus, Car, Driver, Booking, Route } from '@/types'
 
 const SITE_URL = 'https://maidautos.com'
 
@@ -46,6 +46,7 @@ const NEXT_STATUSES: Partial<Record<TripStatus, TripStatus[]>> = {
 const EDITABLE_STATUSES: TripStatus[] = ['SCHEDULED', 'BOARDING']
 
 type EditForm = {
+  routeId: string
   carId: string
   driverId: string
   departureDateTime: string
@@ -66,6 +67,7 @@ export function AdminTripDetailPage() {
     enabled: !!id,
   })
 
+  const { data: routes = [] } = useQuery<Route[]>({ queryKey: ['routes'], queryFn: routesApi.findAll, enabled: isEditing })
   const { data: cars = [] } = useQuery<Car[]>({ queryKey: ['cars'], queryFn: carsApi.findAll, enabled: isEditing })
   const { data: drivers = [] } = useQuery<Driver[]>({ queryKey: ['drivers'], queryFn: driversApi.findAll, enabled: isEditing })
   const { data: passengers = [] } = useQuery<Booking[]>({
@@ -95,6 +97,7 @@ export function AdminTripDetailPage() {
   useEffect(() => {
     if (trip && isEditing) {
       reset({
+        routeId: trip.routeId,
         carId: trip.carId,
         driverId: trip.driverId,
         departureDateTime: trip.departureDateTime.slice(0, 16),
@@ -117,6 +120,7 @@ export function AdminTripDetailPage() {
   const { mutate: saveEdit, isPending: savingEdit } = useMutation({
     mutationFn: (data: EditForm) =>
       tripsApi.update(id!, {
+        routeId: data.routeId,
         carId: data.carId,
         driverId: data.driverId,
         departureDateTime: data.departureDateTime,
@@ -125,6 +129,7 @@ export function AdminTripDetailPage() {
     onSuccess: () => {
       toast.success('Trip updated')
       qc.invalidateQueries({ queryKey: ['trip', id] })
+      qc.invalidateQueries({ queryKey: ['bookings'] })
       setIsEditing(false)
     },
     onError: (err: any) => toast.error(err?.response?.data?.message || 'Failed to update trip'),
@@ -181,6 +186,28 @@ export function AdminTripDetailPage() {
 
         {isEditing ? (
           <form onSubmit={handleSubmit(onSubmitEdit)} className="space-y-3 mt-3">
+            <div>
+              <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Route</label>
+              <Controller
+                name="routeId"
+                control={control}
+                rules={{ required: true }}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select a route"
+                    options={routes
+                      .filter((r) => r.isActive || r.id === trip.routeId)
+                      .map((r) => ({ value: r.id, label: `${r.originStop.name} → ${r.destinationStop.name}` }))}
+                    className="mt-1 w-full px-3 py-2.5 border border-outline-variant rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  />
+                )}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Changing the route keeps passengers' seats, ticket codes and amounts paid. They aren't notified.
+              </p>
+            </div>
             <div>
               <label className="text-xs font-bold text-gray-500 uppercase tracking-wide">Departure date & time</label>
               <input
